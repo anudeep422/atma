@@ -339,7 +339,7 @@ export function matchTopics(text, max = 2) {
   const q = ` ${String(text).toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, " ").trim()} `;
   return TOPICS
     .map((t, order) => {
-      const matched = t.keywords.filter((raw) => q.includes(raw.toLowerCase().trim()));
+      const matched = t.keywords.filter((raw) => q.includes(raw.toLowerCase()));
       const score = matched.reduce((sum, raw) => {
         const words = raw.trim().split(/\s+/).length;
         return sum + (words >= 4 ? 7 : words === 3 ? 5 : words === 2 ? 3 : 1);
