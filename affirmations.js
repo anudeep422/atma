@@ -161,6 +161,10 @@ export const TOPIC_TO_AREA = {
   "work-stress": "work", exams: "work", decision: "work", success: "work", leadership: "work", purpose: "spirit",
   money: "abundance", manifestation: "abundance", giving: "joy", contentment: "joy",
   faith: "spirit", honesty: "spirit",
+  meditation: "spirit", unemployment: "confidence", "old-age": "healing", "fear-of-death": "spirit", sadness: "healing",
+  stress: "peace", "friends-siblings": "relationships", ego: "spirit", criticism: "confidence", lust: "discipline",
+  joy: "joy", "why-me": "peace", "self-realization": "spirit", regret: "healing", "finding-partner": "relationships",
+  patience: "peace", negativity: "confidence", compassion: "relationships", "stage-fear": "confidence", trust: "relationships",
 };
 
 /** Number of the day (same for everyone on a date), used to rotate content. */

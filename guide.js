@@ -319,7 +319,7 @@ async function askGroq(spec, question, history, note, lang) {
         model,
         messages,
         response_format: { type: "json_object" },
-        max_completion_tokens: 2500,
+        max_completion_tokens: 2000,
       });
       console.log(`Groq answered with ${model} in ${((Date.now() - started) / 1000).toFixed(1)}s`);
       return completion.choices[0]?.message?.content || null;

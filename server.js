@@ -9,6 +9,7 @@ import { TEACHINGS, TEACHING_BY_ID } from "./teachings.js";
 import { affirmationFor, TOPIC_TO_AREA, dayNumber } from "./affirmations.js";
 import { PRACTICES } from "./practices.js";
 import { MEDITATIONS, MEDITATION_BY_ID, MEDITATION_TAGS } from "./meditations.js";
+import { TOPIC_BY_ID } from "./topics.js";
 
 const PORT = Number(process.env.PORT || 3000);
 const APP_URL = process.env.APP_URL || `http://localhost:${PORT}`;
@@ -146,6 +147,11 @@ app.delete("/api/journal/:id", requireUser, async (req, res) => {
 app.get("/api/meditations", (_req, res) => res.json({ meditations: MEDITATIONS, tags: MEDITATION_TAGS }));
 
 // ---- Today: daily affirmation, wisdom, step, practice, gratitude, streak ----
+// A meditation that fits what the user talked about with the Guide (rotates daily).
+function topicMeditation(topicId, n) {
+  const ids = TOPIC_BY_ID[topicId]?.meditations ?? [];
+  return ids.length ? MEDITATION_BY_ID[ids[n % ids.length]] : null;
+}
 const DAILY_MEDITATIONS = MEDITATIONS.filter((m) => !m.eyesOpen && m.id !== "yoga-nidra" && m.id !== "feeling-it-done");
 const SHORT_PRACTICES = PRACTICES.filter((p) => p.minutes <= 5);
 
@@ -166,7 +172,7 @@ app.get("/api/today", requireUser, async (req, res) => {
     wisdom,
     step: chat?.commitment ? { action: chat.commitment.action } : null,
     practice: SHORT_PRACTICES[n % SHORT_PRACTICES.length],
-    meditation: DAILY_MEDITATIONS[n % DAILY_MEDITATIONS.length],
+    meditation: topicMeditation(chat?.topics?.[0], n) ?? DAILY_MEDITATIONS[n % DAILY_MEDITATIONS.length],
     day,
     streak,
   });
