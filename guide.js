@@ -48,8 +48,8 @@ How to answer:
 - If the question has nothing to do with life, spirit or self-growth, kindly steer back to what you can help with.
 - You may add ONE teaching of a modern master (teaching_ids) from the TEACHINGS LIBRARY when it adds a helpful modern angle to the verse (prefer RECOMMENDED TEACHINGS), and mention it in your own words ("In a similar spirit, Vivekananda taught..."). Never invent quotes or teachings, and never attribute anything else to these masters. Scripture stays at the centre.
 
-VERSE LIBRARY (id | reference | themes | meaning):
-${VERSES.map((v) => `${v.id} | ${v.ref} | ${v.theme} | ${v.english}`).join("\n")}
+VERSE LIBRARY (id | reference | themes). Meanings of the recommended verses are given with the question:
+${VERSES.map((v) => `${v.id} | ${v.ref} | ${v.theme}`).join("\n")}
 
 TEACHINGS LIBRARY of modern masters (id | master | teaching). Summaries of the recommended ones are given with the question:
 ${TEACHINGS.map((t) => `${t.id} | ${t.master} | ${t.title}`).join("\n")}`;
@@ -93,7 +93,7 @@ export async function askGuide(question, history = [], lang = "en") {
   const rec = recommendations(topics);
   const schema = rec.verses.length && isStrongMatch(topics) ? withVerseChoices(OUTPUT_SCHEMA, rec.verses) : OUTPUT_SCHEMA;
   const prompt = rec.verses.length
-    ? `${question}\n\n(RECOMMENDED VERSES for this situation, best first: ${rec.verses.map((id) => `${id} (${VERSE_BY_ID[id].ref})`).join(", ")}. RECOMMENDED TEACHINGS: ${rec.teachings.map((id) => `${id} (${TEACHING_BY_ID[id].master}: ${TEACHING_BY_ID[id].idea})`).join("; ")})`
+    ? `${question}\n\n(RECOMMENDED VERSES for this situation, best first: ${rec.verses.map((id) => `${id} (${VERSE_BY_ID[id].ref}): ${VERSE_BY_ID[id].english}`).join(" | ")}. RECOMMENDED TEACHINGS: ${rec.teachings.map((id) => `${id} (${TEACHING_BY_ID[id].master}: ${TEACHING_BY_ID[id].idea})`).join("; ")})`
     : question;
   const topicIds = topics.map((t) => t.id);
 
