@@ -93,7 +93,7 @@ export const TOPICS = [
     practices: ["neville-revision", "jk-observe", "japa"],
     meditations: ["hooponopono", "metta"] },
   { id: "habits", label: "Breaking bad habits", label_te: "చెడు అలవాట్లు మానుకోవడం",
-    keywords: ["habit", "break the pattern", "habit pattern", "patterns", "quit", "stop doing", "keep doing", "again and again", "అలవాట", "మానుకో", "మానేయ", "ఆపలేక", "మళ్ళీ మళ్ళీ"],
+    keywords: ["habit", "break the pattern", "habit pattern", "patterns", "quit", "stop doing", "keep doing", "again and again", "repeating the same mistakes", "repeat the same mistake", "same mistakes", "keep making the same mistake", "అలవాట", "మానుకో", "మానేయ", "ఆపలేక", "మళ్ళీ మళ్ళీ"],
     verses: ["gita-6.35", "gita-2.62", "katha-1.2.2", "gita-6.5", "gita-6.26"],
     teachings: ["gurdjieff-sensing", "gurdjieff-machines", "gurdjieff-many-is", "jk-observer-observed"],
     practices: ["gurdjieff-habit-watch", "gurdjieff-self-remembering", "sankalpa"],
@@ -309,6 +309,18 @@ export const TOPICS = [
     teachings: ["vivek-fearlessness", "vivek-strength", "vivek-faith-yourself", "silva-three-fingers"],
     practices: ["pranayama", "silva-countdown"],
     meditations: ["box-breathing", "countdown"] },
+  { id: "relationship-expectations", label: "Love, expectations & emotional dependence", label_te: "ప్రేమ, అంచనాలు & భావోద్వేగ ఆధారపడటం",
+    keywords: ["expect people to understand", "treat me the way i treat", "emotionally dependent", "dependent on their behaviour", "dependent on their behavior", "love without becoming dependent", "when people disappoint me", "feel hurt when others", "expectations in relationships", "అంచనాలు", "భావోద్వేగంగా ఆధారపడ", "ప్రేమలో ఆశలు"],
+    verses: ["gita-12.13", "gita-6.32", "gita-12.15", "isha-6"],
+    teachings: ["osho-love-freedom", "jk-relationship-mirror", "jk-listening"],
+    practices: ["kind-speech", "jk-observe", "seva"],
+    meditations: ["metta", "hooponopono"] },
+  { id: "debt-pressure", label: "Debt & financial pressure", label_te: "అప్పులు & ఆర్థిక ఒత్తిడి",
+    keywords: ["struggling with debt", "debt is overwhelming", "worry about money", "financial difficulties", "financial pressure", "can't repay my loan", "cannot repay my loan", "falling behind financially", "money worries", "అప్పుల బాధ", "అప్పులు తీర్చలేక", "ఆర్థిక ఇబ్బందులు"],
+    verses: ["gita-2.47", "gita-2.48", "gita-3.8", "gita-18.48"],
+    teachings: ["vivek-work-worship", "tolle-acceptance", "silva-help-others"],
+    practices: ["svadhyaya", "sankalpa", "gurdjieff-habit-watch"],
+    meditations: ["anapanasati", "box-breathing"] },
   { id: "trust", label: "Trust & suspicion", label_te: "నమ్మకం & అనుమానం",
     keywords: ["trust issues", "suspicious", "suspect", "doubt my partner", "doesn't trust me", "insecure", "insecurity", "అనుమాన", "నమ్మకం లేదు", "అభద్రత"],
     verses: ["gita-4.40", "gita-12.13", "gita-2.62", "isha-6"],
@@ -320,18 +332,24 @@ export const TOPICS = [
 export const TOPIC_BY_ID = Object.fromEntries(TOPICS.map((t) => [t.id, t]));
 
 /**
- * Finds the best-matching topics for a question (up to 2), by counting keyword matches.
- * Returns [] when nothing matches; the AI then chooses from the whole library.
+ * Finds the best-matching topics for a question (up to 2).
+ * Specific multi-word phrases receive more weight than broad single words.
  */
 export function matchTopics(text, max = 2) {
-  const q = ` ${String(text).toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, " ")} `;
+  const q = ` ${String(text).toLowerCase().replace(/[’']/g, "'").replace(/\\s+/g, " ").trim()} `;
   return TOPICS
-    // Multi-word phrases ("lost my job") are more specific than single words ("job"): they count double.
-    .map((t, order) => ({ t, order, score: t.keywords.filter((k) => q.includes(k)).reduce((sum, k) => sum + (k.trim().includes(" ") ? 2 : 1), 0) }))
+    .map((t, order) => {
+      const matched = t.keywords.filter((raw) => q.includes(raw.toLowerCase().trim()));
+      const score = matched.reduce((sum, raw) => {
+        const words = raw.trim().split(/\\s+/).length;
+        return sum + (words >= 4 ? 7 : words === 3 ? 5 : words === 2 ? 3 : 1);
+      }, 0);
+      return { t, order, score, matched };
+    })
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score || a.order - b.order)
     .slice(0, max)
-    .map((x) => ({ ...x.t, score: x.score }));
+    .map((x) => ({ ...x.t, score: x.score, matchedKeywords: x.matched }));
 }
 
 /** A "strong" match (2+ keywords of the best topic) limits the AI to the topic's verses;
