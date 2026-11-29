@@ -10,6 +10,7 @@ import { affirmationFor, TOPIC_TO_AREA, dayNumber } from "./affirmations.js";
 import { PRACTICES } from "./practices.js";
 import { MEDITATIONS, MEDITATION_BY_ID, MEDITATION_TAGS } from "./meditations.js";
 import { TOPIC_BY_ID } from "./topics.js";
+import { JOURNEYS, JOURNEY_BY_ID } from "./journeys.js";
 
 const PORT = Number(process.env.PORT || 3000);
 const APP_URL = process.env.APP_URL || `http://localhost:${PORT}`;
@@ -155,10 +156,61 @@ function topicMeditation(topicId, n) {
 const DAILY_MEDITATIONS = MEDITATIONS.filter((m) => !m.eyesOpen && m.id !== "yoga-nidra" && m.id !== "feeling-it-done");
 const SHORT_PRACTICES = PRACTICES.filter((p) => p.minutes <= 5);
 
+// Journey state for the Today screen: the current day's content (with verse/teaching/meditation objects).
+function journeyView(progress, date) {
+  const list = JOURNEYS.map(({ days, ...meta }) => meta);
+  const j = progress && JOURNEY_BY_ID[progress.id];
+  if (!j) return { active: null, list };
+  const done = progress.completed ?? [];
+  const finished = done.length >= j.days.length;
+  const doneToday = done.at(-1)?.date === date;
+  const dayNum = finished ? j.days.length : doneToday ? done.length : done.length + 1;
+  const d = j.days[dayNum - 1];
+  const { days, ...meta } = j;
+  return {
+    list,
+    active: {
+      ...meta, total: j.days.length, day: dayNum, doneToday, finished, completed: done,
+      content: {
+        ...d,
+        verse: d.wisdom.verse ? VERSE_BY_ID[d.wisdom.verse] : null,
+        teaching: d.wisdom.teaching ? TEACHING_BY_ID[d.wisdom.teaching] : null,
+        meditation: MEDITATION_BY_ID[d.meditation],
+      },
+    },
+  };
+}
+
+app.post("/api/journey", requireUser, async (req, res) => {
+  const uid = req.user.id;
+  const date = new Date().toISOString().slice(0, 10);
+  const action = String(req.body.action || "");
+  if (action === "start") {
+    if (!JOURNEY_BY_ID[req.body.id]) return res.status(400).json({ error: "Unknown journey" });
+    await store.endJourney(uid);
+    await store.startJourney(uid, req.body.id, date);
+    store.bumpStats({ journeys_started: 1, [`journey_${req.body.id.replace(/-/g, "_")}`]: 1 }).catch(() => {});
+  } else if (action === "complete") {
+    const view = journeyView(await store.getJourney(uid), date).active;
+    if (!view) return res.status(400).json({ error: "No active journey" });
+    if (view.doneToday || view.finished) return res.status(400).json({ error: "Already completed today." });
+    const note = String(req.body.note || "").trim().slice(0, 2000);
+    await store.completeJourneyDay(uid, { day: view.day, date, note });
+    await store.updateDay(uid, date, { journeyDay: true });
+    store.bumpStats({ journey_days: 1, ...(view.day === view.total ? { journeys_finished: 1 } : {}) }).catch(() => {});
+  } else if (action === "stop") {
+    await store.endJourney(uid);
+  } else {
+    return res.status(400).json({ error: "Unknown action" });
+  }
+  const [progress, streak] = await Promise.all([store.getJourney(uid), store.getStreak(uid)]);
+  res.json({ journey: journeyView(progress, date), streak });
+});
+
 app.get("/api/today", requireUser, async (req, res) => {
   const uid = req.user.id;
   const date = new Date().toISOString().slice(0, 10);
-  const [chat, day, streak] = await Promise.all([store.getChat(uid), store.getDay(uid, date), store.getStreak(uid)]);
+  const [chat, day, streak, progress] = await Promise.all([store.getChat(uid), store.getDay(uid, date), store.getStreak(uid), store.getJourney(uid)]);
   const area = TOPIC_TO_AREA[chat?.topics?.[0]] ?? "general";
   const n = dayNumber();
   const wisdom = n % 2 === 0
@@ -175,6 +227,7 @@ app.get("/api/today", requireUser, async (req, res) => {
     meditation: topicMeditation(chat?.topics?.[0], n) ?? DAILY_MEDITATIONS[n % DAILY_MEDITATIONS.length],
     day,
     streak,
+    journey: journeyView(progress, date),
   });
 });
 

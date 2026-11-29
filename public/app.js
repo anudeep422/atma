@@ -334,14 +334,95 @@ function greetingText() {
 
 function todayAffirmation() {
   const d = todayData;
-  const library = LANG === "te" ? d.affirmation.te : d.affirmation.en;
+  const te = LANG === "te";
+  const j = d.journey?.active;
+  // A running journey gives the day's affirmation; otherwise the library one for the user's topic.
+  const library = j && !j.finished ? (te ? j.content.aff_te : j.content.aff) : (te ? d.affirmation.te : d.affirmation.en);
   return { main: d.personalAffirmation || library, more: d.personalAffirmation ? library : null };
+}
+
+// ---------- 7-day journeys ----------
+function renderJourney() {
+  const box = $("journey-box");
+  const jv = todayData.journey;
+  const te = LANG === "te";
+  box.innerHTML = "";
+  const j = jv?.active;
+  const inJourney = Boolean(j && !j.finished);
+  $("wisdom-wrap").classList.toggle("hidden", inJourney);   // the journey card has its own wisdom
+  $("practice-wrap").classList.toggle("hidden", inJourney); // ...and its own meditation
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  if (!j || j.finished) {
+    box.appendChild(el("div", "lbl", t("journeys_title")));
+    if (j?.finished) box.appendChild(el("p", "done-note", t("journey_finished", { name: te ? j.title_te : j.title })));
+    else box.appendChild(el("p", "journey-intro", t("journeys_intro")));
+    (jv?.list ?? []).forEach((m) => {
+      const row = el("div", "journey-option");
+      const text = el("div");
+      text.append(el("div", "jo-title", `${m.emoji} ${te ? m.title_te : m.title}`), el("div", "jo-intro", te ? m.intro_te : m.intro));
+      const go = el("button", "btn jo-start", t("journey_start"));
+      go.type = "button";
+      go.onclick = () => journeyAction({ action: "start", id: m.id });
+      row.append(text, go);
+      box.appendChild(row);
+    });
+    return;
+  }
+
+  const c = j.content;
+  const head = el("div", "journey-head");
+  head.append(el("div", "lbl", `${j.emoji} ${te ? j.title_te : j.title}`), el("span", "badge", t("day_of_n", { n: j.day, m: j.total })));
+  box.appendChild(head);
+  const dots = el("div", "jdots");
+  for (let i = 1; i <= j.total; i++) dots.appendChild(el("span", "jdot" + (i <= j.completed.length ? " done" : i === j.day ? " now" : ""), i <= j.completed.length ? "✓" : String(i)));
+  box.appendChild(dots);
+  box.appendChild(el("h3", "journey-theme", te ? c.theme_te : c.theme));
+  if (c.verse) box.appendChild(verseEl(c.verse));
+  if (c.teaching) box.appendChild(teachingEl(c.teaching));
+  box.appendChild(el("div", "section-lbl", t("todays_step")));
+  box.appendChild(el("p", "journey-step", te ? c.step_te : c.step));
+  if (c.meditation && typeof meditationCard === "function") {
+    box.appendChild(el("div", "section-lbl", t("practice_today")));
+    const mbox = el("div");
+    box.appendChild(mbox);
+    loadMeditations().then(() => mbox.appendChild(meditationCard(c.meditation)));
+  }
+  box.appendChild(el("div", "section-lbl", t("journal_prompt")));
+  box.appendChild(el("p", "journey-prompt", te ? c.prompt_te : c.prompt));
+  if (j.doneToday) {
+    const note = j.completed.at(-1)?.note;
+    if (note) box.appendChild(el("p", "journey-note", `📝 ${note}`));
+    box.appendChild(el("p", "done-note", j.day >= j.total ? t("journey_last_done") : t("journey_day_done", { n: j.day, next: j.day + 1 })));
+  } else {
+    const ta = el("textarea", "journey-input");
+    ta.placeholder = t("journal_ph");
+    ta.maxLength = 2000;
+    const done = el("button", "btn", t("journey_complete", { n: j.day }));
+    done.type = "button";
+    done.style.width = "100%";
+    done.onclick = () => journeyAction({ action: "complete", note: ta.value });
+    box.append(ta, done);
+  }
+  const stop = el("button", "link journey-stop", t("journey_stop"));
+  stop.type = "button";
+  stop.onclick = () => { if (confirm(t("journey_stop_confirm"))) journeyAction({ action: "stop" }); };
+  box.appendChild(stop);
+}
+
+async function journeyAction(body) {
+  const { ok, data } = await api("/api/journey", body);
+  if (!ok) return alert(errorText(data));
+  todayData = { ...todayData, journey: data.journey, streak: data.streak };
+  renderToday();
+  if (body.action === "start") $("journey-box").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function renderToday() {
   const d = todayData;
   if (!d) return;
   $("today-greeting").textContent = greetingText();
+  renderJourney();
   $("streak").classList.toggle("hidden", !d.streak);
   $("streak").textContent = d.streak === 1 ? t("streak_one") : t("streak", { n: d.streak });
 
@@ -360,6 +441,9 @@ function renderToday() {
   $("step-done").classList.toggle("hidden", !d.step || d.day.stepDone);
   $("step-said").classList.toggle("hidden", !(d.step && d.day.stepDone));
   $("step-find").classList.toggle("hidden", Boolean(d.step));
+  // During a journey, the journey card already has today's step: hide the empty Guide step card.
+  const inJourney = Boolean(d.journey?.active && !d.journey.active.finished);
+  document.querySelector("#today .today-step").classList.toggle("hidden", inJourney && !d.step);
 
   const pb = $("practice-box");
   pb.innerHTML = "";

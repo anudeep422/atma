@@ -92,7 +92,7 @@ FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:808
 |---|---|
 | `server.js` | Web server: daily limit, Stripe checkout & webhook |
 | `guide.js` | The AI guide (Gemini + Groq free / Claude paid) and its instructions |
-| `verses.js` | The curated verse library (Upanishads + Bhagavad Gita, 59 verses): add more verses here |
+| `verses.js` | The curated verse library (Upanishads + Bhagavad Gita, 101 verses): add more verses here |
 | `store.js` | Firebase: checks sign-ins, stores users and usage in Firestore |
 | `client/firebase-auth.js` | Browser sign-in code (Google, email, password reset); built into `public/` on `npm install` |
 | `firebase-config.json` | Your Firebase project's public web settings |
@@ -100,12 +100,13 @@ FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:808
 | `public/privacy.html`, `public/about.html` | Privacy and About pages (text lives in `public/i18n.js`; set `CONTACT_EMAIL` for the contact link) |
 | `public/stats.html` | Private stats (users, questions, 👍/👎 per AI, shares). Set `ADMIN_EMAILS` to your email to open it |
 | `public/manifest.webmanifest`, `public/sw.js`, `public/pwa.js` | Lets people install Atma on their phone's home screen |
-| `topics.js` | **Topic map**: ~30 life situations with verses and practices chosen by people. Strong matches limit the AI to these verses; add keywords (EN/TE) or reorder verses here to improve answers. The Stats page counts topics, and `topic_none` shows questions not covered yet |
+| `topics.js` | **Topic map**: 51 life situations with verses, teachings, practices and meditations chosen by people. Strong matches limit the AI to these verses; add keywords (EN/TE) or reorder verses here to improve answers. The Stats page counts topics, and `topic_none` shows questions not covered yet |
 | `coach.js` | The Coach conversation: instructions, follow-up and greeting messages (uses `topics.js`, `verses.js`, `practices.js`) |
 | `meditations.js` | Guided meditations library (steps EN + TE, breathing patterns, cautions). Review before launch |
 | `public/music.js`, `public/meditate.js` | Generated meditation sounds (no audio files) and the guided player |
-| `affirmations.js` | **Daily affirmations** library, 119 in 13 life areas (EN + TE), matched to the user's topic. Review before launch |
-| `teachings.js` | **Modern masters' teachings** (Neville Goddard, Osho, Gurdjieff, J. Krishnamurti, José Silva, Eckhart Tolle, Ramana Maharshi, Swami Vivekananda), 47 core ideas summarised in our own words, EN + TE. The AI only chooses; review before launch |
+| `journeys.js` | **7-day guided journeys** (Inner Peace, Discipline, Loving Relationships, Dharmic Abundance): daily theme, affirmation, wisdom, step, meditation, journal prompt (EN + TE). Review before launch |
+| `affirmations.js` | **Daily affirmations** library, 249 in 13 life areas (EN + TE), matched to the user's topic. Review before launch |
+| `teachings.js` | **Modern masters' teachings** (Neville Goddard, Osho, Gurdjieff, J. Krishnamurti, José Silva, Eckhart Tolle, Ramana Maharshi, Swami Vivekananda), 62 core ideas summarised in our own words, EN + TE. The AI only chooses; review before launch |
 | `practices.js` | Practices library (traditional + "inspired by" Neville Goddard, Osho, Gurdjieff, J. Krishnamurti, José Silva), English + Telugu. Review before launch |
 | `translit.js` | Converts Sanskrit (Roman letters) to Telugu script |
 | `public/i18n.js` | All English/Telugu website text: edit wording here |

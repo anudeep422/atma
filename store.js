@@ -181,10 +181,30 @@ export const addMeditation = (uid, date, session) =>
 export async function getStreak(uid) {
   const from = new Date(Date.now() - 120 * 86_400_000).toISOString().slice(0, 10);
   const snap = await users.doc(uid).collection("days").where("date", ">=", from).get();
-  const active = new Set(snap.docs.map((d) => d.data()).filter((d) => d.affirmed || d.stepDone || d.meditated || d.gratitude?.length).map((d) => d.date));
+  const active = new Set(snap.docs.map((d) => d.data()).filter((d) => d.affirmed || d.stepDone || d.meditated || d.journeyDay || d.gratitude?.length).map((d) => d.date));
   let streak = 0;
   const day = new Date();
   if (!active.has(day.toISOString().slice(0, 10))) day.setUTCDate(day.getUTCDate() - 1); // today not done yet: count up to yesterday
   while (active.has(day.toISOString().slice(0, 10))) { streak++; day.setUTCDate(day.getUTCDate() - 1); }
   return streak;
+}
+
+// ---- 7-day journeys (users/{uid}/journey/current) ----
+const journeyDoc = (uid) => users.doc(uid).collection("journey").doc("current");
+
+export async function getJourney(uid) {
+  const snap = await journeyDoc(uid).get();
+  return snap.exists ? snap.data() : null;
+}
+
+export const startJourney = (uid, id, date) => journeyDoc(uid).set({ id, startedOn: date, completed: [] });
+
+export const completeJourneyDay = (uid, entry) =>
+  journeyDoc(uid).update({ completed: FieldValue.arrayUnion(entry) });
+
+export async function endJourney(uid) {
+  const snap = await journeyDoc(uid).get();
+  if (!snap.exists) return;
+  await users.doc(uid).collection("journeyHistory").add({ ...snap.data(), endedAt: FieldValue.serverTimestamp() });
+  await journeyDoc(uid).delete();
 }
